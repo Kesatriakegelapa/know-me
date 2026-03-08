@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>How Well Do You Know Me?</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f5f2;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --sub: #6b6b6b;
+      --accent: #1a1a1a;
+      --correct: #2d6a4f;
+      --wrong: #c1121f;
+      --border: #e8e4df;
+      --shadow: 0 2px 20px rgba(0,0,0,0.06);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .screen { display: none; width: 100%; max-width: 520px; animation: fadeUp 0.4s ease; }
+    .screen.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sub);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    h1 em { font-style: italic; }
+
+    p.sub {
+      color: var(--sub);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    button.primary {
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+
+    button.primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    button.primary:active { transform: translateY(0); }
+
+    /* PROGRESS */
+    .progress-wrap { margin-bottom: 28px; }
+    .progress-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--sub); margin-bottom: 8px; }
+    .progress-bar { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.4s ease; }
+
+    /* QUESTION */
+    .question-num { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sub); margin-bottom: 10px; }
+    .question-text { font-family: 'DM Serif Display', serif; font-size: 1.25rem; line-height: 1.4; margin-bottom: 24px; }
+
+    /* OPTIONS */
+    .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+    .option {
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.18s;
+      background: var(--card);
+      text-align: left;
+    }
+
+    .option:hover:not(.disabled) { border-color: var(--accent); background: var(--bg); }
+    .option.correct { border-color: var(--correct); background: #d8f3dc; color: var(--correct); }
+    .option.wrong { border-color: var(--wrong); background: #ffe5e5; color: var(--wrong); }
+    .option.disabled { cursor: default; pointer-events: none; }
+
+    button.next-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      transition: opacity 0.2s;
+    }
+
+    button.next-btn.show { display: block; }
+    button.next-btn:hover { opacity: 0.88; }
+
+    /* ESSAY */
+    textarea {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      resize: none;
+      height: 120px;
+      margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    /* RESULT */
+    .score-big {
+      font-family: 'DM Serif Display', serif;
+      font-size: 3.5rem;
+      line-height: 1;
+      margin: 16px 0 4px;
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      margin-bottom: 20px;
+    }
+
+    .review-list { display: flex; flex-direction: column; gap: 8px; margin: 20px 0; }
+
+    .review-item {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .review-item.correct-item { background: #d8f3dc; border-left: 3px solid var(--correct); }
+    .review-item.wrong-item { background: #ffe5e5; border-left: 3px solid var(--wrong); }
+    .review-item.essay-item { background: #fff8e7; border-left: 3px solid #e9a825; }
+
+    .review-item .label { font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 3px; opacity: 0.7; }
+
+    /* LEADERBOARD */
+    .lb-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      transition: background 0.2s;
+    }
+
+    .lb-row:first-child { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    .lb-rank { font-family: 'DM Serif Display', serif; font-size: 1.1rem; width: 28px; text-align: center; }
+    .lb-name { flex: 1; font-size: 14px; font-weight: 500; }
+    .lb-score { font-size: 13px; font-weight: 600; opacity: 0.7; }
+    .lb-row:first-child .lb-score { opacity: 1; }
+
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    .firebase-note {
+      background: #fff8e7;
+      border: 1px solid #f0d080;
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #7a5c00;
+      margin-bottom: 20px;
+    }
+
+    .firebase-note strong { display: block; margin-bottom: 4px; }
+
+    .config-form input {
+      margin-bottom: 10px;
+    }
+
+    .btn-ghost {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: border-color 0.2s;
+    }
+
+    .btn-ghost:hover { border-color: var(--accent); }
+
+    /* ADMIN */
+    .admin-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center;
+      z-index: 999; padding: 16px;
+    }
+    .admin-overlay.show { display: flex; }
+    .admin-card {
+      background: var(--card); border-radius: 20px;
+      padding: 32px 28px; width: 100%; max-width: 520px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .admin-entry {
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .admin-entry:hover { background: var(--bg); }
+    .admin-entry-header { display: flex; justify-content: space-between; align-items: center; }
+    .admin-entry-name { font-weight: 600; font-size: 15px; }
+    .admin-entry-score { font-size: 13px; color: var(--sub); }
+    .admin-entry-meta { font-size: 12px; color: var(--sub); margin-top: 4px; }
+    .admin-detail { margin-top: 10px; display: none; }
+    .admin-detail.open { display: block; }
+    .admin-detail-item {
+      font-size: 12px; padding: 8px 10px; border-radius: 8px;
+      margin-bottom: 6px; line-height: 1.5;
+    }
+    .admin-detail-item.ok { background: #d8f3dc; }
+    .admin-detail-item.no { background: #ffe5e5; }
+    .admin-detail-item.es { background: #fff8e7; }
+    .lb-level { font-size: 11px; opacity: 0.7; margin-left: 6px; }
+  </style>
+</head>
+<body>
+
+<!-- ADMIN OVERLAY -->
+<div class="admin-overlay" id="admin-overlay">
+  <div class="admin-card">
+    <div id="admin-login-view">
+      <span class="tag">Admin Only 🔒</span>
+      <h1 style="font-size:1.5rem;margin-bottom:10px">Dashboard <em>Secret</em></h1>
+      <p class="sub">Masukkan password admin</p>
+      <input type="password" id="admin-pass-input" placeholder="Password..." style="margin-bottom:12px" />
+      <button class="primary" onclick="checkAdminPass()">Masuk →</button>
+      <button class="btn-ghost" onclick="closeAdmin()">Batal</button>
+    </div>
+    <div id="admin-main-view" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div>
+          <span class="tag">Admin Dashboard</span>
+          <h1 style="font-size:1.4rem">Semua <em>Hasil</em></h1>
+        </div>
+        <button onclick="closeAdmin()" style="background:none;border:none;cursor:pointer;font-size:20px;color:var(--text)">✕</button>
+      </div>
+      <div id="admin-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 1: SETUP FIREBASE -->
+<div class="screen active" id="screen-setup">
+  <div class="card">
+    <span class="tag">Setup — Step 1</span>
+    <h1>Connect <em>Firebase</em></h1>
+    <p class="sub">Untuk leaderboard real-time, lo perlu masukin Firebase config dulu. Cuma sekali aja, terus share link ke temen-temen! 🔥</p>
+
+    <div class="firebase-note">
+      <strong>Cara dapet config:</strong>
+      1. Buka <b>console.firebase.google.com</b><br>
+      2. Buat project baru → Add Web App<br>
+      3. Copy firebaseConfig → paste di bawah
+    </div>
+
+    <div class="config-form">
+      <input type="text" id="cfg-apikey" placeholder="apiKey" />
+      <input type="text" id="cfg-authdomain" placeholder="authDomain" />
+      <input type="text" id="cfg-projectid" placeholder="projectId" />
+      <input type="text" id="cfg-appid" placeholder="appId" />
+    </div>
+
+    <button class="primary" onclick="saveConfig()">Simpan & Lanjut →</button>
+    <button class="btn-ghost" onclick="skipFirebase()">Skip, pakai local dulu</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: NAME INPUT -->
+<div class="screen" id="screen-name">
+  <div class="card">
+    <span class="tag">Friendship Quiz</span>
+    <h1>Seberapa kenal <em>kamu</em> sama aku?</h1>
+    <p class="sub">Jawab 20 pertanyaan tentang aku. Hasilnya akan masuk ke leaderboard — siapa yang paling kenal? 👀</p>
+    <input type="text" id="player-name" placeholder="Nama kamu..." maxlength="30" />
+    <button class="primary" onclick="startQuiz()">Mulai Quiz →</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: QUIZ -->
+<div class="screen" id="screen-quiz">
+  <div class="card">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="q-label">Pertanyaan 1 dari 20</span>
+        <span id="q-score-live"></span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:5%"></div></div>
+    </div>
+    <div class="question-num" id="q-num">No. 1</div>
+    <div class="question-text" id="q-text"></div>
+    <div class="options" id="options-wrap"></div>
+    <div id="essay-wrap" style="display:none">
+      <textarea id="essay-input" placeholder="Tulis jawaban kamu di sini..."></textarea>
+    </div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Lanjut →</button>
+  </div>
+</div>
+
+<!-- SCREEN 4: RESULT -->
+<div class="screen" id="screen-result">
+  <div class="card">
+    <span class="tag">Hasil Quiz</span>
+    <h1 id="result-name">Hei, <em>Nama</em>!</h1>
+    <div class="score-big" id="result-score">0/20</div>
+    <div class="level-badge" id="result-level">Level</div>
+    <p class="sub" id="result-desc"></p>
+
+    <div class="divider"></div>
+
+    <p style="font-size:13px;font-weight:600;margin-bottom:12px;">Review Jawaban</p>
+    <div class="review-list" id="review-list"></div>
+
+    <div class="divider"></div>
+
+    <button class="primary" onclick="showLeaderboard()">Lihat Leaderboard →</button>
+    <button class="btn-ghost" onclick="restartQuiz()">Main Lagi</button>
+  </div>
+</div>
+
+<!-- SCREEN 5: LEADERBOARD -->
+<div class="screen" id="screen-lb">
+  <div class="card">
+    <span class="tag">Leaderboard</span>
+    <h1>Siapa yang <em>paling kenal?</em></h1>
+    <p class="sub">Ranking semua yang udah main quiz ini 👀</p>
+    <div id="lb-list"></div>
+    <button class="primary" onclick="restartQuiz()" style="margin-top:8px">Main Lagi</button>
+    <button class="btn-ghost" onclick="showScreen('screen-result')">← Balik ke Hasil</button>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  window._firebaseReady = false;
+  window._db = null;
+
+  window.initFirebase = function(cfg) {
+    try {
+      const app = initializeApp(cfg);
+      window._db = getFirestore(app);
+      window._firebaseReady = true;
+      return true;
+    } catch(e) {
+      console.error(e);
+      return false;
+    }
+  };
+
+  const _FBCFG = {
+    apiKey: "AIzaSyCTokih9Jfn_XEJR7gXS4I960ggvFg3qZI",
+    authDomain: "how-well-did-you-know-about-me.firebaseapp.com",
+    projectId: "how-well-did-you-know-about-me",
+    storageBucket: "how-well-did-you-know-about-me.firebasestorage.app",
+    messagingSenderId: "488364404548",
+    appId: "1:488364404548:web:60e6991a8fbdf222677111",
+    measurementId: "G-VFL5C5EPBE"
+  };
+
+  window.initFirebase(_FBCFG);
+
+  window.saveScore = async function(name, score, level, timestamp, answers) {
+    if (!window._firebaseReady || !window._db) return;
+    try {
+      await addDoc(collection(window._db, "scores"), {
+        name, score, level, timestamp, answers, createdAt: Date.now()
+      });
+    } catch(e) { console.error(e); }
+  };
+
+  window.getLeaderboard = async function() {
+    if (!window._firebaseReady || !window._db) return null;
+    try {
+      const q = query(collection(window._db, "scores"), orderBy("score", "desc"), limit(10));
+      const snap = await getDocs(q);
+      return snap.docs.map(d => d.data());
+    } catch(e) { console.error(e); return null; }
+  };
+
+  window.getAllScores = async function() {
+    if (!window._firebaseReady || !window._db) return null;
+    try {
+      const q = query(collection(window._db, "scores"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      return snap.docs.map(d => d.data());
+    } catch(e) { console.error(e); return null; }
+  };
+</script>
+
+<script>
+  // =====================
+  // QUESTIONS DATA
+  // =====================
+  const questions = [
+    {
+      type: "mcq",
+      text: "Kapan ulang tahun aku?",
+      options: ["33 Februari", "12 April", "24 Maret", "9 November"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Berapa jumlah mantan aku?",
+      options: ["3", "6", "7", "5"],
+      correct: 1,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Merek kipas angin aku apa?",
+      options: ["Cosmos", "Toyota", "IKEA", "Sekai"],
+      correct: 3,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku anak ke berapa?",
+      options: ["Anak pertama", "Anak bungsu", "Anak tunggal", "Anak tengah"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aplikasi yang paling sering aku buka adalah?",
+      options: ["Instagram & Twitter", "TikTok & WhatsApp", "YouTube & Telegram", "Spotify & Discord"],
+      correct: 1,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku takut sama apa?",
+      options: ["Kecoa", "Ketinggian", "Kegelapan", "Keramaian"],
+      correct: 1,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku sering aktif di WhatsApp jam berapa?",
+      options: ["Pagi", "Siang", "Sore", "Malam"],
+      correct: 3,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "aKu kAlO eNgRy gImAnA??",
+      options: ["Gigit", "Sailen tritmen", "Diem, soft spoken", "lAnGsUnG kOaR kOaR"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku suka bikin apa yang aneh-aneh di WhatsApp?",
+      options: ["Story/SW aneh-aneh", "Voice note panjang", "Stiker random", "Bio yang berubah-ubah"],
+      correct: 0,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku lebih suka komunikasi via?",
+      options: ["Voice note", "Video call", "Chat teks", "Telepon biasa"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku itu tipe yang gimana kalau diajak ngobrol?",
+      options: ["Fast respon, bales langsung", "Slow respon, dibales nanti", "Sering read doang", "Tergantung mood"],
+      correct: 0,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku punya hewan peliharaan gak?",
+      options: ["Punya, kucing", "Punya, anjing", "Punya, ikan", "Gak punya"],
+      correct: 3,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Hal apa yang paling bikin aku ilfeel?",
+      options: ["Orang yang sombong", "Ditinggal mid conversation", "Orang yang berisik", "Janji tapi gak ditepatin"],
+      correct: 1,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "aKoEh kAlOeH pUtUs kEk gImAnA¿",
+      options: ["aBiSs pUtUs gAnTi cEwE lAgI", "gAlAu An", "b AjA", "sUsAh mOvE oN"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "tYpE cEwE aKu gImAnA kAk?",
+      options: ["Cantik, manis, baik, romantis, poko na sempurna", "Vanesha prescila", "Bernafas", "Gtw jugak"],
+      correct: 3,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Aku lebih sering pakai bahasa apa pas chat?",
+      options: ["Indonesia murni", "Inggris murni", "Campur-campur", "Daerah"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "Kalau aku lagi gabut, aku biasanya?",
+      options: ["Main game", "Tidur", "Scroll TikTok / WA", "Keluar jalan-jalan"],
+      correct: 2,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "aKu kEk mAnA pErSoN nYa",
+      options: ["bApErAn", "Over reaction", "Ganteng pinal boss (secret answer dapat poin 100)", "Anti baper(aKu sIh gApErNa mArA, sEdIh, dLl)"],
+      correct: 3,
+      points: 1
+    },
+    {
+      type: "mcq",
+      text: "aku ta pelnah apa?",
+      options: ["Tak penah nangid", "Tak pelnah boongs", "Tak pElNaH diem", "Tak pElNaH sakit hati"],
+      correct: 0,
+      points: 1
+    },
+    {
+      type: "essay",
+      text: "Menurut kamu, aku orangnya kek mana? (Jawaban apapun dapat poin penuh! ✨)",
+      points: 1
+    }
+  ];
+
+  // =====================
+  // STATE
+  // =====================
+  let playerName = "";
+  let currentQ = 0;
+  let score = 0;
+  let answers = [];
+  let firebaseConfig = null;
+  let useLocal = false;
+
+  // =====================
+  // LEVEL HELPER
+  // =====================
+  function getLevel(s) {
+    if (s >= 20) return "my twin🔋";
+    if (s >= 19) return "soulmate 💗";
+    if (s >= 15) return "bes pren ku inihh";
+    if (s >= 11) return "Fren normal";
+    if (s >= 6)  return "fek Fren";
+    return "stranger.";
+  }
+
+  // =====================
+  // FIREBASE CONFIG
+  // =====================
+  function saveConfig() {
+    const apiKey = document.getElementById('cfg-apikey').value.trim();
+    const authDomain = document.getElementById('cfg-authdomain').value.trim();
+    const projectId = document.getElementById('cfg-projectid').value.trim();
+    const appId = document.getElementById('cfg-appid').value.trim();
+
+    if (!apiKey || !projectId) {
+      alert('Minimal isi apiKey dan projectId ya!');
+      return;
+    }
+
+    const cfg = { apiKey, authDomain, projectId, appId };
+    const ok = window.initFirebase(cfg);
+    if (ok) {
+      localStorage.setItem('fbConfig', JSON.stringify(cfg));
+      showScreen('screen-name');
+    } else {
+      alert('Config Firebase salah atau gagal connect. Coba cek lagi!');
+    }
+  }
+
+  function skipFirebase() {
+    useLocal = true;
+    showScreen('screen-name');
+  }
+
+  // =====================
+  // QUIZ FLOW
+  // =====================
+  function startQuiz() {
+    playerName = document.getElementById('player-name').value.trim();
+    if (!playerName) { alert('Isi nama dulu dong!'); return; }
+    currentQ = 0;
+    score = 0;
+    answers = [];
+    showScreen('screen-quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQ];
+    const total = questions.length;
+
+    document.getElementById('q-label').textContent = `Pertanyaan ${currentQ + 1} dari ${total}`;
+    document.getElementById('q-score-live').textContent = `Skor: ${score}`;
+    document.getElementById('q-num').textContent = `No. ${currentQ + 1}`;
+    document.getElementById('q-text').textContent = q.text;
+    document.getElementById('progress-fill').style.width = `${((currentQ + 1) / total) * 100}%`;
+
+    const nextBtn = document.getElementById('next-btn');
+    nextBtn.classList.remove('show');
+
+    if (q.type === 'essay') {
+      document.getElementById('options-wrap').style.display = 'none';
+      document.getElementById('essay-wrap').style.display = 'block';
+      document.getElementById('essay-input').value = '';
+      nextBtn.textContent = currentQ === total - 1 ? 'Lihat Hasil 🎉' : 'Lanjut →';
+      nextBtn.classList.add('show');
+    } else {
+      document.getElementById('options-wrap').style.display = 'flex';
+      document.getElementById('essay-wrap').style.display = 'none';
+      renderOptions(q);
+      nextBtn.textContent = currentQ === total - 1 ? 'Lihat Hasil 🎉' : 'Lanjut →';
+    }
+  }
+
+  function renderOptions(q) {
+    const wrap = document.getElementById('options-wrap');
+    wrap.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = `${['A', 'B', 'C', 'D'][i]}. ${opt}`;
+      btn.onclick = () => selectOption(i, q, btn);
+      wrap.appendChild(btn);
+    });
+  }
+
+  function selectOption(index, q, btn) {
+    const allOpts = document.querySelectorAll('.option');
+    allOpts.forEach(o => o.classList.add('disabled'));
+
+    // just highlight selected, no correct/wrong reveal
+    btn.style.borderColor = '#1a1a1a';
+    btn.style.background = '#f0eeeb';
+
+    const isCorrect = index === q.correct;
+    if (isCorrect) score += q.points;
+
+    answers.push({ q: q.text, chosen: q.options[index], correct: q.options[q.correct], isCorrect, type: 'mcq', points: isCorrect ? q.points : 0 });
+    document.getElementById('next-btn').classList.add('show');
+  }
+
+  function nextQuestion() {
+    const q = questions[currentQ];
+
+    if (q.type === 'essay') {
+      const essayVal = document.getElementById('essay-input').value.trim();
+      score += q.points;
+      answers.push({ q: q.text, chosen: essayVal || '(tidak dijawab)', correct: '(semua jawaban benar)', isCorrect: true, type: 'essay', points: q.points });
+    }
+
+    currentQ++;
+    if (currentQ >= questions.length) {
+      showResult();
+    } else {
+      renderQuestion();
+    }
+  }
+
+  // =====================
+  // RESULT
+  // =====================
+  async function showResult() {
+    const level = getLevel(score);
+
+    const descs = {
+      "stranger.": "Hmm... kita kayaknya perlu ngobrol lebih banyak deh. Siapa kamu? 👀",
+      "fek Fren": "Kamu kenal aku dikit-dikit sih, tapi masih banyak yang belum tau!",
+      "Fren normal": "Lumayan kenal! Kamu tau beberapa hal tentang aku yang gak semua orang tau.",
+      "bes pren ku inihh": "BESTIE!! Kamu kenal aku banget, serius deh ini udah level bestie fr 🔥",
+      "soulmate 💗": "Bro kamu literally kenal aku lebih dari aku kenal diri aku sendiri 💗",
+      "my twin🔋": "WE ARE THE SAME PERSON. my twin fr fr 🔋"
+    };
+
+    document.getElementById('result-name').innerHTML = `Hei, <em>${playerName}</em>!`;
+    document.getElementById('result-score').textContent = `${score}/20`;
+    document.getElementById('result-level').textContent = level;
+    document.getElementById('result-desc').textContent = descs[level] || '';
+
+    // Review
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = '';
+    answers.forEach((a) => {
+      const div = document.createElement('div');
+      if (a.type === 'essay') {
+        div.className = 'review-item essay-item';
+        div.innerHTML = `<div class="label">✏️ Essay — +${a.points} poin</div><b>Jawaban kamu:</b> ${a.chosen}`;
+      } else if (a.isCorrect) {
+        div.className = 'review-item correct-item';
+        div.innerHTML = `<div class="label">✅ Benar — +${a.points} poin</div>${a.q}<br><b>Jawaban:</b> ${a.correct}`;
+      } else {
+        div.className = 'review-item wrong-item';
+        div.innerHTML = `<div class="label">❌ Salah</div>${a.q}<br><b>Jawaban kamu:</b> ${a.chosen}<br><b>Jawaban benar:</b> ${a.correct}`;
+      }
+      reviewList.appendChild(div);
+    });
+
+    showScreen('screen-result');
+
+    // timestamp
+    const now = new Date();
+    const timestamp = now.toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+
+    const entry = { name: playerName, score, level, timestamp, answers };
+
+    // Save
+    if (window._firebaseReady) {
+      await window.saveScore(playerName, score, level, timestamp, answers);
+    } else {
+      let lb = JSON.parse(localStorage.getItem('quiz_lb') || '[]');
+      lb.push(entry);
+      lb.sort((a, b) => b.score - a.score);
+      localStorage.setItem('quiz_lb', JSON.stringify(lb));
+    }
+  }
+
+  // =====================
+  // LEADERBOARD
+  // =====================
+  async function showLeaderboard() {
+    showScreen('screen-lb');
+    const lbList = document.getElementById('lb-list');
+    lbList.innerHTML = '<p style="color:var(--sub);font-size:14px">Memuat leaderboard...</p>';
+
+    let data = null;
+    if (window._firebaseReady) {
+      data = await window.getLeaderboard();
+    }
+    if (!data) {
+      data = JSON.parse(localStorage.getItem('quiz_lb') || '[]');
+    }
+    if (!data || data.length === 0) {
+      lbList.innerHTML = '<p style="color:var(--sub);font-size:14px">Belum ada data leaderboard.</p>';
+      return;
+    }
+
+    lbList.innerHTML = '';
+    const medals = ['🥇', '🥈', '🥉'];
+    data.forEach((entry, i) => {
+      const row = document.createElement('div');
+      row.className = 'lb-row';
+      row.innerHTML = `
+        <div class="lb-rank">${medals[i] || i + 1}</div>
+        <div class="lb-name">${entry.name} <span class="lb-level">${entry.level || getLevel(entry.score)}</span></div>
+        <div class="lb-score">${entry.score}/20</div>
+      `;
+      lbList.appendChild(row);
+    });
+  }
+
+  // =====================
+  // ADMIN
+  // =====================
+  const ADMIN_PASSWORD = "adminku123";
+
+  function openAdmin() {
+    document.getElementById('admin-overlay').classList.add('show');
+    document.getElementById('admin-login-view').style.display = 'block';
+    document.getElementById('admin-main-view').style.display = 'none';
+    document.getElementById('admin-pass-input').value = '';
+  }
+
+  function closeAdmin() {
+    document.getElementById('admin-overlay').classList.remove('show');
+    history.replaceState(null, '', window.location.pathname);
+  }
+
+  function checkAdminPass() {
+    const val = document.getElementById('admin-pass-input').value;
+    if (val === ADMIN_PASSWORD) {
+      document.getElementById('admin-login-view').style.display = 'none';
+      document.getElementById('admin-main-view').style.display = 'block';
+      loadAdminData();
+    } else {
+      alert('Password salah bro! 🔒');
+    }
+  }
+
+  async function loadAdminData() {
+    const list = document.getElementById('admin-list');
+    list.innerHTML = '<p style="color:var(--sub);font-size:14px">Memuat data...</p>';
+
+    let data = null;
+    if (window._firebaseReady) {
+      data = await window.getAllScores();
+    }
+    if (!data) {
+      data = JSON.parse(localStorage.getItem('quiz_lb') || '[]');
+    }
+    if (!data || data.length === 0) {
+      list.innerHTML = '<p style="color:var(--sub);font-size:14px">Belum ada yang main.</p>';
+      return;
+    }
+
+    list.innerHTML = '';
+    data.forEach((entry, i) => {
+      const div = document.createElement('div');
+      div.className = 'admin-entry';
+      div.innerHTML = `
+        <div class="admin-entry-header">
+          <div class="admin-entry-name">${entry.name}</div>
+          <div class="admin-entry-score">${entry.score}/20 — ${entry.level || getLevel(entry.score)}</div>
+        </div>
+        <div class="admin-entry-meta">🕐 ${entry.timestamp || 'Tidak diketahui'}</div>
+        <div class="admin-detail" id="detail-${i}"></div>
+      `;
+      div.onclick = () => toggleDetail(i, entry);
+      list.appendChild(div);
+    });
+  }
+
+  function toggleDetail(i, entry) {
+    const det = document.getElementById(`detail-${i}`);
+    if (det.classList.contains('open')) {
+      det.classList.remove('open');
+      return;
+    }
+    if (!entry.answers || entry.answers.length === 0) {
+      det.innerHTML = '<p style="font-size:12px;color:var(--sub)">Detail jawaban tidak tersedia.</p>';
+    } else {
+      det.innerHTML = entry.answers.map(a => {
+        if (a.type === 'essay') {
+          return `<div class="admin-detail-item es">✏️ <b>Essay:</b> ${a.chosen}</div>`;
+        } else if (a.isCorrect) {
+          return `<div class="admin-detail-item ok">✅ ${a.q}<br><b>Jawaban:</b> ${a.correct}</div>`;
+        } else {
+          return `<div class="admin-detail-item no">❌ ${a.q}<br><b>Dijawab:</b> ${a.chosen} | <b>Benar:</b> ${a.correct}</div>`;
+        }
+      }).join('');
+    }
+    det.classList.add('open');
+  }
+
+  // =====================
+  // UTILS
+  // =====================
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function restartQuiz() {
+    showScreen('screen-name');
+    document.getElementById('player-name').value = '';
+  }
+
+  // Hash detection for admin
+  function checkHash() {
+    if (window.location.hash === '#admin') openAdmin();
+  }
+
+  window.addEventListener('hashchange', checkHash);
+
+  // Auto load firebase config if saved
+  window.addEventListener('load', () => {
+    showScreen('screen-name');
+    checkHash();
+  });
+</script>
+</body>
+</html>
