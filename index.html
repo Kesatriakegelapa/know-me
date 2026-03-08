@@ -723,16 +723,21 @@
 
   function selectOption(index, q, btn) {
     const allOpts = document.querySelectorAll('.option');
-    allOpts.forEach(o => o.classList.add('disabled'));
+    
+    // reset semua dulu
+    allOpts.forEach(o => {
+      o.style.borderColor = '';
+      o.style.background = '';
+    });
 
-    // just highlight selected, no correct/wrong reveal
+    // highlight yang dipilih
     btn.style.borderColor = '#1a1a1a';
     btn.style.background = '#f0eeeb';
 
-    const isCorrect = index === q.correct;
-    if (isCorrect) score += q.points;
+    // simpan pilihan sementara (bisa diganti)
+    window._selectedIndex = index;
+    window._selectedQ = q;
 
-    answers.push({ q: q.text, chosen: q.options[index], correct: q.options[q.correct], isCorrect, type: 'mcq', points: isCorrect ? q.points : 0 });
     document.getElementById('next-btn').classList.add('show');
   }
 
@@ -743,6 +748,13 @@
       const essayVal = document.getElementById('essay-input').value.trim();
       score += q.points;
       answers.push({ q: q.text, chosen: essayVal || '(tidak dijawab)', correct: '(semua jawaban benar)', isCorrect: true, type: 'essay', points: q.points });
+    } else {
+      // proses jawaban yang dipilih
+      const index = window._selectedIndex;
+      const isCorrect = index === q.correct;
+      if (isCorrect) score += q.points;
+      answers.push({ q: q.text, chosen: q.options[index], correct: q.options[q.correct], isCorrect, type: 'mcq', points: isCorrect ? q.points : 0 });
+      window._selectedIndex = null;
     }
 
     currentQ++;
